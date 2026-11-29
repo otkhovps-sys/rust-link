@@ -101,3 +101,73 @@ async fn second_play_comes_from_the_cache() {
     );
     assert_eq!(cache_entries(&node).await, 1);
 }
+
+#[tokio::test]
+async fn cache_is_off_by_default_and_tracks_stream_from_the_source() {
+    assert!(
+        !rust_link::config::AppConfig::default().cache.enabled,
+        "cache off by default"
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    let ytdlp = FakeYtDlp::install(dir.path(), ONE_RESULT, 2.0);
+    let path = ytdlp.path.clone();
+    let node = TestNode::start(move |c| {
+        c.sources.ytdlp.path = path;
+        c.cache.enabled = false;
+    })
+    .await;
+
+    let found: Value = node
+        .get("/v4/loadtracks")
+        .query(&[("identifier", "ytsearch:cached song")])
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let encoded = found["data"][0]["encoded"].as_str().unwrap().to_string();
+
+    let (endpoint, _log, mut frames) = start_voice_server(EncryptionMode::AeadAes256GcmRtpSize).await;
+    let (mut events, session_id) = lavalink_ws(&node).await;
+    for round in 1..=2 {
+        let response = node
+            .patch(&format!("/v4/sessions/{session_id}/players/42"))
+            .json(&json!({
+                "voice": {"token": "t", "endpoint": endpoint, "sessionId": "s", "channelId": "1"},
+                "track": {"encoded": encoded}
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert!(response.status().is_success());
+        wait_event(&mut events, "TrackStartEvent").await;
+        assert_eq!(wait_event(&mut events, "TrackEndEvent").await["reason"], "finished");
+        let audio = audio_frames(&mut frames).await;
+        assert!((99..=101).contains(&audio), "play {round}: {audio} audio frames");
+        assert_eq!(cache_entries(&node).await, 0, "nothing stored after play {round}");
+    }
+    assert_eq!(
+        ytdlp.downloads().len(),
+        2,
+        "each play streams from yt-dlp: {:?}",
+        ytdlp.calls()
+    );
+    let audio_files = walk(&node.ctx.config.cache.directory);
+    assert!(audio_files.is_empty(), "no audio written: {audio_files:?}");
+}
+
+/// Files under `dir` other than the SQLite index.
+fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            found.extend(walk(&path));
+        } else if !path.file_name().unwrap().to_string_lossy().starts_with("index.db") {
+            found.push(path);
+        }
+    }
+    found
+}

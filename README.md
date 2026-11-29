@@ -212,6 +212,7 @@ Cách khai báo node cho lavalink-client, Wavelink, lavalink.py và các bước
 | `RUSTLINK_SERVER_PASSWORD` hoặc `LAVALINK_SERVER_PASSWORD` | `server.password` | `doi-mat-khau-di` |
 | `RUSTLINK_SERVER_PORT` hoặc `SERVER_PORT` | `server.port` | `2333` |
 | `RUSTLINK_SERVER_ADDRESS` hoặc `SERVER_ADDRESS` | `server.address` | `0.0.0.0` |
+| `RUSTLINK_CACHE_ENABLED` | `cache.enabled` | `true` |
 | `RUSTLINK_CACHE_DIR` | `cache.directory` (và `cache.database` nếu để mặc định) | `/srv/rust-link/cache` |
 | `RUST_LOG` | `logging.level` | `info,rust_link=debug` |
 
@@ -237,6 +238,7 @@ Node tìm file cấu hình theo thứ tự: `--config`, `application.yml` hoặc
 | `sources.appleMusic.mediaApiToken` | trống | Bật link Apple Music (MusicKit developer token) |
 | `sources.deezer.enabled` | `true` | Link Deezer, không cần tài khoản |
 | `sources.mirrorProviders` | ISRC rồi tên bài | Cách tìm bản YouTube cho Spotify, Apple Music, Deezer |
+| `cache.enabled` | `false` | Lưu bài đã phát vào đĩa. Tắt thì mọi bài phát thẳng từ nguồn, không ghi file audio nào |
 | `cache.directory` | `/data/cache` | Thư mục chứa file audio |
 | `cache.maxSize` | `20GiB` | Dung lượng tối đa của cache |
 | `cache.highWatermark` / `cache.lowWatermark` | `0.90` / `0.80` | Ngưỡng bắt đầu và dừng dọn LRU |

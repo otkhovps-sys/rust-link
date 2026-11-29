@@ -35,6 +35,8 @@ impl TestNode {
         config.lavalink.player_update_interval = 1;
         config.sources.ytdlp.auto_update = false;
         config.sources.spotify.user_credentials_file = dir.path().join("spotify.json");
+        // Off by default for users; most tests exercise the cache.
+        config.cache.enabled = true;
         customize(&mut config);
         config.validate().unwrap();
 

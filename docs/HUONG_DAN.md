@@ -81,7 +81,7 @@ Lần chạy đầu, node tạo thêm `bin/` (yt-dlp tự tải), `data/cache/` 
 ./rust-link
 ```
 
-Khi thấy dòng `rust-link is ready to accept connections`, node đã sẵn sàng. Cache audio nằm ở `./data/cache`, log nằm ở `./logs/`, cùng thư mục với file chạy.
+Khi thấy dòng `rust-link is ready to accept connections`, node đã sẵn sàng. Log nằm ở `./logs/`, cùng thư mục với file chạy. Cache audio mặc định tắt; khi bật `cache.enabled: true` (mục 9), file audio được lưu ở `./data/cache`.
 
 Một số lệnh hữu ích:
 
@@ -371,7 +371,9 @@ docker exec -it rust-link /opt/rust-link/rust-link spotify-login --no-browser
 
 **Cách chọn bản YouTube:** node thử lần lượt các mẫu trong `sources.mirrorProviders`: mặc định tìm theo mã ISRC trước, sau đó theo "tên bài nghệ sĩ". Trong 5 kết quả đầu, node chọn bản có độ dài lệch không quá 10 giây (hoặc 15% với bài dài), để tránh nhầm sang bản loop 1 giờ hay bản live. Kết quả ghép được lưu trong SQLite theo bài và theo ISRC, nên mỗi bài chỉ tìm một lần, và cùng một bài trên Spotify, Apple Music hay Deezer dùng chung một file cache.
 
-## 9. Bài rất dài và live stream
+## 9. Bật hoặc tắt cache, bài rất dài và live stream
+
+- **Cache mặc định tắt:** với `cache.enabled: false` (mặc định), node phát mọi bài thẳng từ nguồn và không ghi file audio nào vào đĩa; tải trước playlist cũng tắt theo. Muốn bài đã phát được lưu lại để lần sau phát ngay, đặt `cache.enabled: true` trong `application.yml`, hoặc đặt biến môi trường `RUSTLINK_CACHE_ENABLED=true` (tiện cho Docker). Khi tắt cache, node vẫn giữ file `index.db` nhỏ để nhớ kết quả tìm kiếm (`sources.loadCacheTtlSecs`) và kết quả ghép Spotify/Apple Music/Deezer sang YouTube; đặt `loadCacheTtlSecs: 0` nếu không muốn dùng lại kết quả tìm kiếm.
 
 - **Bài dài:** bài dài hơn `cache.maxTrackDurationSecs` (mặc định 2 giờ), hoặc file HTTP lớn hơn `cache.maxFileSize`, được phát thẳng từ nguồn và không lưu cache. Node đọc từng đoạn 1 MiB bằng HTTP Range và tải trước đoạn kế tiếp, nên vẫn tua được và không làm đầy cache bằng các bản mix 10 giờ. Link YouTube hết hạn giữa chừng thì node tự lấy link mới.
 - **Live stream:** live YouTube được phát qua HLS, ưu tiên luồng chỉ có audio. Link `.m3u8` (radio HLS) cũng dùng được. Live stream không tua được và không lưu cache.
@@ -417,7 +419,7 @@ Lệnh đầu trả về `4.1.1`. Lệnh thứ hai trả về JSON có `"loadTyp
 | `WebSocketClosedEvent` mã 4014 | Bot bị kick hoặc kênh voice bị xóa. Bot cần vào lại kênh. |
 | `WebSocketClosedEvent` mã 4017 | Client không gửi `voice.channelId`, không bật được DAVE. Cập nhật client. |
 | Bot vào kênh nhưng không có tiếng | Tường lửa chặn UDP gửi ra ngoài. Mở UDP outbound. |
-| Bài phát lần đầu chậm vài giây | Bài đang được tải qua yt-dlp. Từ lần thứ hai bài được phát thẳng từ cache. |
+| Bài phát lần đầu chậm vài giây | Bài đang được tải qua yt-dlp. Nếu bật `cache.enabled`, từ lần thứ hai bài được phát thẳng từ cache. |
 
 ## 13. Bật backup OneDrive
 
