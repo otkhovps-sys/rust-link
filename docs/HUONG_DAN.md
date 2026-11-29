@@ -21,7 +21,7 @@ rust-link là một audio node nói chuẩn **Lavalink v4**. Bot Discord đang d
 ## 2. Chuẩn bị máy chủ
 
 - **Hệ điều hành:** Linux x86_64 hoặc ARM64 bất kỳ (ví dụ VPS Ampere miễn phí của Oracle Cloud), hoặc Windows 10/11 x86_64. Bản Linux được link tĩnh nên không phụ thuộc phiên bản glibc, đã chạy thử trên Ubuntu 18.04, Debian 11 và Alpine 3.20. Bản Windows đã có người dùng chạy thật, kể cả voice có DAVE. macOS cần tự build từ mã nguồn.
-- **yt-dlp:** không cần cài tay. Với `sources.ytdlp.path: managed` (mặc định trong gói), lần chạy đầu node tự tải bản yt-dlp chính thức cho đúng hệ điều hành vào thư mục `bin/`, kiểm tra SHA-256 theo trang release của yt-dlp, rồi tự cập nhật mỗi 24 giờ. Muốn dùng yt-dlp đã cài sẵn thì ghi đường dẫn vào `path`; khi đó node gọi `yt-dlp -U` theo lịch.
+- **yt-dlp:** không cần cài tay. Với `sources.ytdlp.path: managed` (mặc định trong gói), lần chạy đầu node tự tải bản yt-dlp chính thức cho đúng hệ điều hành vào thư mục `bin/`, kiểm tra SHA-256 theo trang release của yt-dlp, rồi tự cập nhật mỗi 24 giờ. Mỗi lần khởi động, node chạy thử `yt-dlp --version`: bản cài không khởi động được (thiếu file do antivirus xóa, thư mục copy lỗi) sẽ được tải lại, và bản mới tải về mà không chạy được thì node quay lại bản đang dùng. Nếu `--version` chỉ chạy quá lâu (antivirus đang quét lần chạy đầu) thì node giữ nguyên bản đang cài chứ không tải lại. Bản cũ chỉ bị xóa khi đã được đưa về chỗ cũ thành công; nếu Windows đang khóa file khiến việc quay lại chưa xong, node sẽ hoàn tất ở lần khởi động sau. Muốn dùng yt-dlp đã cài sẵn thì ghi đường dẫn vào `path`; khi đó node gọi `yt-dlp -U` theo lịch.
 - **Deno (khuyến nghị):** yt-dlp bản mới cần một JavaScript runtime để lấy đủ định dạng YouTube. Cài theo hướng dẫn tại deno.com và đặt file `deno` vào `/usr/local/bin`.
 - **Mạng:** mở cổng TCP `2333` cho bot. Node cần gửi UDP ra ngoài tới voice server của Discord.
 
@@ -29,6 +29,14 @@ Cập nhật yt-dlp ngay, không chờ lịch:
 
 ```bash
 ./rust-link update-ytdlp
+```
+
+- **rust-link tự cập nhật:** với `updates.enabled: true` (mặc định), 2 phút sau khi khởi động rồi cứ mỗi 24 giờ, node xem trang Releases. Có bản mới thì node tải gói đúng hệ điều hành, kiểm tra SHA-256, chạy thử `--version` rồi mới thay file chạy `rust-link` (`rust-link.exe`). Bản mới chạy từ lần khởi động lại sau (log ghi `restart the node to use it`); node không tự khởi động lại để bot không bị ngắt giữa chừng. Chỉ file chạy được thay; `application.yml`, `data/`, `bin/` giữ nguyên. Khi chạy bằng Docker, node không tự cập nhật: kéo image mới. User chạy node cần quyền ghi thư mục chứa file chạy (cài theo mục 4 thì đã có). Muốn tắt, đặt `updates.enabled: false`.
+
+Cập nhật rust-link ngay, không chờ lịch (xong thì khởi động lại node):
+
+```bash
+./rust-link self-update
 ```
 
 ## 3. Cách 1: chạy từ file nén (giống Lavalink.jar)
@@ -45,23 +53,23 @@ Tải bản dựng sẵn tại trang Releases: https://github.com/otkhovps-sys/r
 Kiểm tra file tải về trên Linux:
 
 ```bash
-sha256sum -c rust-link-0.2.2-linux-x86_64.tar.gz.sha256
+sha256sum -c rust-link-0.2.4-linux-x86_64.tar.gz.sha256
 ```
 
 Giải nén gói `rust-link-<version>-linux-x86_64.tar.gz`:
 
 ```bash
-tar -xzf rust-link-0.2.2-linux-x86_64.tar.gz
+tar -xzf rust-link-0.2.4-linux-x86_64.tar.gz
 ```
 
 ```bash
-cd rust-link-0.2.2-linux-x86_64
+cd rust-link-0.2.4-linux-x86_64
 ```
 
 Nội dung thư mục:
 
 ```text
-rust-link-0.2.2-linux-x86_64/
+rust-link-0.2.4-linux-x86_64/
 ├── rust-link               # file chạy duy nhất
 ├── application.yml         # cấu hình, giống application.yml của Lavalink
 ├── onedrive.example.json   # mẫu credentials OneDrive
@@ -81,7 +89,7 @@ Lần chạy đầu, node tạo thêm `bin/` (yt-dlp tự tải), `data/cache/` 
 ./rust-link
 ```
 
-Khi thấy dòng `rust-link is ready to accept connections`, node đã sẵn sàng. Cache audio nằm ở `./data/cache`, log nằm ở `./logs/`, cùng thư mục với file chạy.
+Khi thấy dòng `rust-link is ready to accept connections`, node đã sẵn sàng. Log nằm ở `./logs/`, cùng thư mục với file chạy. Cache audio mặc định tắt; khi bật `cache.enabled: true` (mục 9), file audio được lưu ở `./data/cache`.
 
 Một số lệnh hữu ích:
 
@@ -100,7 +108,7 @@ sudo useradd -r -d /opt/rust-link -s /usr/sbin/nologin rustlink
 ```
 
 ```bash
-sudo cp -r rust-link-0.2.2-linux-x86_64 /opt/rust-link
+sudo cp -r rust-link-0.2.4-linux-x86_64 /opt/rust-link
 ```
 
 ```bash
@@ -215,14 +223,14 @@ TARGET=aarch64-unknown-linux-musl scripts/package.sh
 Workflow `.github/workflows/release.yml` chạy test, build ba gói (Linux x86_64, Linux ARM64, Windows) rồi đăng lên Releases với tag `v<version>` lấy từ `Cargo.toml`, sau đó đẩy image Docker amd64 + arm64 lên `ghcr.io`. Có hai cách kích hoạt:
 
 - **Thủ công:** vào tab **Actions** trên GitHub, chọn workflow **Release**, bấm **Run workflow**. Tag được tạo trên commit đã chọn.
-- **Bằng tag:** push tag khớp phiên bản, ví dụ `v0.2.2`.
+- **Bằng tag:** push tag khớp phiên bản, ví dụ `v0.2.4`.
 
 ```bash
-git tag v0.2.2
+git tag v0.2.4
 ```
 
 ```bash
-git push origin v0.2.2
+git push origin v0.2.4
 ```
 
 Workflow từ chối chạy nếu Release cho phiên bản đó đã tồn tại. Muốn phát hành bản mới, tăng `version` trong `Cargo.toml` trước.
@@ -371,7 +379,9 @@ docker exec -it rust-link /opt/rust-link/rust-link spotify-login --no-browser
 
 **Cách chọn bản YouTube:** node thử lần lượt các mẫu trong `sources.mirrorProviders`: mặc định tìm theo mã ISRC trước, sau đó theo "tên bài nghệ sĩ". Trong 5 kết quả đầu, node chọn bản có độ dài lệch không quá 10 giây (hoặc 15% với bài dài), để tránh nhầm sang bản loop 1 giờ hay bản live. Kết quả ghép được lưu trong SQLite theo bài và theo ISRC, nên mỗi bài chỉ tìm một lần, và cùng một bài trên Spotify, Apple Music hay Deezer dùng chung một file cache.
 
-## 9. Bài rất dài và live stream
+## 9. Bật hoặc tắt cache, bài rất dài và live stream
+
+- **Cache mặc định tắt:** với `cache.enabled: false` (mặc định), node phát mọi bài thẳng từ nguồn và không ghi file audio nào vào đĩa; tải trước playlist cũng tắt theo. Muốn bài đã phát được lưu lại để lần sau phát ngay, đặt `cache.enabled: true` trong `application.yml`, hoặc đặt biến môi trường `RUSTLINK_CACHE_ENABLED=true` (tiện cho Docker). Khi tắt cache, node vẫn giữ file `index.db` nhỏ để nhớ kết quả tìm kiếm (`sources.loadCacheTtlSecs`) và kết quả ghép Spotify/Apple Music/Deezer sang YouTube; đặt `loadCacheTtlSecs: 0` nếu không muốn dùng lại kết quả tìm kiếm.
 
 - **Bài dài:** bài dài hơn `cache.maxTrackDurationSecs` (mặc định 2 giờ), hoặc file HTTP lớn hơn `cache.maxFileSize`, được phát thẳng từ nguồn và không lưu cache. Node đọc từng đoạn 1 MiB bằng HTTP Range và tải trước đoạn kế tiếp, nên vẫn tua được và không làm đầy cache bằng các bản mix 10 giờ. Link YouTube hết hạn giữa chừng thì node tự lấy link mới.
 - **Live stream:** live YouTube được phát qua HLS, ưu tiên luồng chỉ có audio. Link `.m3u8` (radio HLS) cũng dùng được. Live stream không tua được và không lưu cache.
@@ -400,6 +410,23 @@ curl -H "Authorization: youshallnotpass" http://localhost:2333/v4/rustlink/cache
 
 Lệnh đầu trả về `4.1.1`. Lệnh thứ hai trả về JSON có `"loadType":"search"`. Lệnh cuối cho biết số bài đã cache, dung lượng đang dùng và số bài chờ backup.
 
+**Theo dõi bằng Prometheus/Grafana:** đặt `metrics.enabled: true` trong `application.yml`, khởi động lại node, rồi thử:
+
+```bash
+curl -H "Authorization: youshallnotpass" http://localhost:2333/metrics
+```
+
+Kết quả là các dòng số liệu dạng Prometheus: số player đang phát, số lần load theo loại (`rustlink_loadtracks_total`), nguồn audio của từng bài (`rustlink_track_sources_total`: `hit` là từ cache, `direct` là phát thẳng), số lần chạy và số lần lỗi của yt-dlp, `TrackExceptionEvent`, khung âm thanh gửi và thiếu, RAM, CPU, dung lượng cache. Trong `prometheus.yml`:
+
+```yaml
+scrape_configs:
+  - job_name: rust-link
+    static_configs:
+      - targets: ["localhost:2333"]
+    authorization:
+      credentials: youshallnotpass
+```
+
 ## 12. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân và cách xử lý |
@@ -417,7 +444,7 @@ Lệnh đầu trả về `4.1.1`. Lệnh thứ hai trả về JSON có `"loadTyp
 | `WebSocketClosedEvent` mã 4014 | Bot bị kick hoặc kênh voice bị xóa. Bot cần vào lại kênh. |
 | `WebSocketClosedEvent` mã 4017 | Client không gửi `voice.channelId`, không bật được DAVE. Cập nhật client. |
 | Bot vào kênh nhưng không có tiếng | Tường lửa chặn UDP gửi ra ngoài. Mở UDP outbound. |
-| Bài phát lần đầu chậm vài giây | Bài đang được tải qua yt-dlp. Từ lần thứ hai bài được phát thẳng từ cache. |
+| Bài phát lần đầu chậm vài giây | Bài đang được tải qua yt-dlp. Nếu bật `cache.enabled`, từ lần thứ hai bài được phát thẳng từ cache. |
 
 ## 13. Bật backup OneDrive
 

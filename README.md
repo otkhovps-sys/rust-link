@@ -212,6 +212,7 @@ Cách khai báo node cho lavalink-client, Wavelink, lavalink.py và các bước
 | `RUSTLINK_SERVER_PASSWORD` hoặc `LAVALINK_SERVER_PASSWORD` | `server.password` | `doi-mat-khau-di` |
 | `RUSTLINK_SERVER_PORT` hoặc `SERVER_PORT` | `server.port` | `2333` |
 | `RUSTLINK_SERVER_ADDRESS` hoặc `SERVER_ADDRESS` | `server.address` | `0.0.0.0` |
+| `RUSTLINK_CACHE_ENABLED` | `cache.enabled` | `true` |
 | `RUSTLINK_CACHE_DIR` | `cache.directory` (và `cache.database` nếu để mặc định) | `/srv/rust-link/cache` |
 | `RUST_LOG` | `logging.level` | `info,rust_link=debug` |
 
@@ -237,6 +238,9 @@ Node tìm file cấu hình theo thứ tự: `--config`, `application.yml` hoặc
 | `sources.appleMusic.mediaApiToken` | trống | Bật link Apple Music (MusicKit developer token) |
 | `sources.deezer.enabled` | `true` | Link Deezer, không cần tài khoản |
 | `sources.mirrorProviders` | ISRC rồi tên bài | Cách tìm bản YouTube cho Spotify, Apple Music, Deezer |
+| `metrics.enabled` | `false` | Mở `GET /metrics` cho Prometheus |
+| `updates.enabled` | `true` | Tự tải bản rust-link mới từ Releases, chạy từ lần khởi động lại sau (`rust-link self-update` để chạy tay) |
+| `cache.enabled` | `false` | Lưu bài đã phát vào đĩa. Tắt thì mọi bài phát thẳng từ nguồn, không ghi file audio nào |
 | `cache.directory` | `/data/cache` | Thư mục chứa file audio |
 | `cache.maxSize` | `20GiB` | Dung lượng tối đa của cache |
 | `cache.highWatermark` / `cache.lowWatermark` | `0.90` / `0.80` | Ngưỡng bắt đầu và dừng dọn LRU |
@@ -296,6 +300,7 @@ Endpoint mở rộng cho vận hành:
 | GET | `/v4/rustlink/cache` | Thống kê cache và backup |
 | POST | `/v4/rustlink/cache/evict` | Chạy ngay một lượt LRU |
 | POST | `/v4/rustlink/cache/sync` | Kích hoạt đồng bộ OneDrive |
+| GET | `/metrics` | Số liệu Prometheus (bật bằng `metrics.enabled`) |
 | GET | `/v4/rustlink/plugins` | Trạng thái và khả năng của từng plugin |
 
 Plugin có thể thêm tiền tố identifier và route REST riêng, ví dụ `radio:lofi` và `GET /v4/radio/stations` của plugin mẫu.
@@ -307,11 +312,13 @@ Plugin có thể thêm tiền tố identifier và route REST riêng, ví dụ `r
 ```text
 .
 ├── src/
-│   ├── main.rs              # CLI: serve | onedrive-login | spotify-login | check-config | update-ytdlp | plugin new/list
+│   ├── main.rs              # CLI: serve | onedrive-login | spotify-login | check-config | update-ytdlp | self-update | plugin new/list
 │   ├── config.rs            # application.yml, khóa tương thích Lavalink, biến môi trường
 │   ├── node.rs, stats.rs    # khởi tạo node, số liệu op "stats"
 │   ├── api/                 # REST + WebSocket Lavalink v4, định dạng lỗi, codec track Lavaplayer
 │   ├── player/              # Session (resume, backlog event) và Player theo guild
+│   ├── metrics.rs           # GET /metrics dạng Prometheus
+│   ├── self_update.rs       # rust-link tự cập nhật từ GitHub Releases
 │   ├── audio/
 │   │   ├── decoder.rs       # symphonia + decoder Opus (libopus) + resample rubato
 │   │   ├── filters/         # 10 filter Lavalink: effects.rs, timescale.rs (WSOLA)
@@ -357,7 +364,7 @@ Plugin có thể thêm tiền tố identifier và route REST riêng, ví dụ `r
 - [x] Tự tải và tự cập nhật yt-dlp
 - [x] Link Spotify, Apple Music, Deezer kiểu LavaSrc
 - [ ] Route planner (xoay vòng IPv6)
-- [ ] Endpoint Prometheus `/metrics`
+- [x] Endpoint Prometheus `/metrics`
 - [ ] Số liệu CPU và RAM trong `stats` trên Windows
 - [x] Filter và âm lượng có hiệu lực ngay, không chờ bộ đệm
 - [x] Cache kết quả tìm kiếm, tải trước playlist, live stream dùng chung, yt-dlp bản thư mục
@@ -413,5 +420,7 @@ RUSTLINK_TEST_YTDLP=$(which yt-dlp) cargo test --test live_youtube -- --ignored 
 ```
 
 ### Giấy phép
+
+Tác giả: [otkhovps-sys](https://github.com/otkhovps-sys) và otkhotau.
 
 Phát hành theo giấy phép [MIT](LICENSE). Các thư viện phụ thuộc giữ giấy phép riêng của chúng (ví dụ libopus dùng BSD-3-Clause).

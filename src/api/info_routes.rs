@@ -67,6 +67,7 @@ pub async fn load_tracks(
         .get("identifier")
         .ok_or_else(|| ApiError::bad_request("Missing identifier query parameter"))?;
     let result = ctx.sources.load_tracks(identifier).await;
+    crate::metrics::record_load(&result);
     if let LoadResult::Playlist(playlist) = &result {
         let start = usize::try_from(playlist.info.selected_track).unwrap_or(0);
         let tracks = playlist.tracks.iter().map(|t| t.info.clone()).collect();

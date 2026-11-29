@@ -114,18 +114,26 @@ impl YtDlp {
             .args(args)
             .arg("--")
             .arg(target);
-        let child = cmd.spawn().map_err(|source| SourceError::Spawn {
-            program: self.program_name(),
-            source,
-        })?;
-        let timeout = self.cfg.metadata_timeout_secs.max(5);
-        let output = tokio::time::timeout(Duration::from_secs(timeout), child.wait_with_output())
-            .await
-            .map_err(|_| SourceError::Timeout(timeout))??;
-        if !output.status.success() {
-            return Err(SourceError::Unavailable(clean_error(&output.stderr)));
+        crate::metrics::inc(&crate::metrics::COUNTERS.ytdlp_metadata);
+        let result = async {
+            let child = cmd.spawn().map_err(|source| SourceError::Spawn {
+                program: self.program_name(),
+                source,
+            })?;
+            let timeout = self.cfg.metadata_timeout_secs.max(5);
+            let output = tokio::time::timeout(Duration::from_secs(timeout), child.wait_with_output())
+                .await
+                .map_err(|_| SourceError::Timeout(timeout))??;
+            if !output.status.success() {
+                return Err(SourceError::Unavailable(clean_error(&output.stderr)));
+            }
+            serde_json::from_slice(&output.stdout).map_err(|e| SourceError::Parse(e.to_string()))
         }
-        serde_json::from_slice(&output.stdout).map_err(|e| SourceError::Parse(e.to_string()))
+        .await;
+        if result.is_err() {
+            crate::metrics::inc(&crate::metrics::COUNTERS.ytdlp_failures);
+        }
+        result
     }
 
     /// `ytsearch` / `scsearch` with the configured result limit.
@@ -219,9 +227,13 @@ impl YtDlp {
         ])
         .arg("--")
         .arg(url);
-        let mut child = cmd.spawn().map_err(|source| SourceError::Spawn {
-            program: self.program_name(),
-            source,
+        crate::metrics::inc(&crate::metrics::COUNTERS.ytdlp_download);
+        let mut child = cmd.spawn().map_err(|source| {
+            crate::metrics::inc(&crate::metrics::COUNTERS.ytdlp_failures);
+            SourceError::Spawn {
+                program: self.program_name(),
+                source,
+            }
         })?;
         let stdout = child.stdout.take().expect("stdout is piped");
         let mut stderr = child.stderr.take().expect("stderr is piped");

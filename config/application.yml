@@ -85,7 +85,7 @@ sources:
   youtubeMixLimit: 25            # số bài lấy từ link YouTube Mix (list=RD...); 0 = chỉ phát video trong link
 
 cache:
-  enabled: true
+  enabled: false                 # true: lưu bài đã phát vào đĩa để lần sau phát ngay; false: luôn phát thẳng từ nguồn
   directory: /data/cache         # file lưu tại {directory}/{id_prefix}/{video_id}.opus
   database: /data/cache/index.db
   maxSize: 20GiB
@@ -132,6 +132,19 @@ plugins:
   # radio:
   #   stations:
   #     lofi: { title: "Lofi radio", url: "https://radio.example/lofi.mp3" }
+
+# Số liệu cho Prometheus/Grafana tại GET /metrics. Cần password như REST, gửi thẳng hoặc dạng
+# "Bearer <password>" (trong prometheus.yml: authorization: { credentials: <password> }).
+metrics:
+  enabled: false
+
+# rust-link tự cập nhật từ GitHub Releases: tải gói đúng hệ điều hành, kiểm tra SHA-256, chạy thử
+# rồi thay file chạy. Bản mới chạy từ lần khởi động lại sau. Không đụng tới application.yml, data/, bin/.
+# Docker không tự cập nhật (kéo image mới). Chạy tay: rust-link self-update
+updates:
+  enabled: true
+  intervalHours: 24
+  repository: otkhovps-sys/rust-link
 
 logging:
   level: info                    # hoặc dạng Lavalink: { root: INFO, lavalink: INFO }; RUST_LOG được ưu tiên hơn

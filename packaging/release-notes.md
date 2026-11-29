@@ -1,16 +1,12 @@
 Audio node tương thích **Lavalink v4**, viết bằng Rust, có cache audio cục bộ với dọn dẹp LRU và tự động backup lên OneDrive.
 
-## Tính năng mới
+## Có gì mới trong 0.2.4
 
-- **Đăng nhập Spotify để đọc playlist:** từ tháng 3/2026, Spotify chỉ trả danh sách bài của playlist thuộc tài khoản đã đăng nhập. Lệnh mới `rust-link spotify-login` đăng nhập tài khoản Spotify một lần (mở trình duyệt, hoặc dán địa chỉ khi node chạy trên VPS/Docker) và lưu refresh token vào `spotify.json`. Node đang chạy tự dùng tài khoản này, không cần khởi động lại, và đọc được playlist mà tài khoản đó sở hữu hoặc được mời cùng sửa.
-- **Theo kịp thay đổi Web API Spotify 2026:**
-  - Playlist Spotify không trả danh sách bài: node báo lỗi ghi rõ lý do thay vì `empty`, nên bot không còn báo nhầm "không tìm thấy".
-  - Đọc được định dạng playlist mới (`items`, `item`) lẫn định dạng cũ.
-  - Link nghệ sĩ: Spotify đã bỏ API top tracks, node thay bằng 10 bài tìm theo tên nghệ sĩ.
-  - `spsearch:` tự giới hạn 10 kết quả, mức tối đa mới của Spotify (trước đây đặt cao hơn sẽ bị lỗi 400).
-  - Lỗi 403 ghi rõ app ở Development Mode cần chủ app có Spotify Premium.
+- **Cache audio mặc định tắt:** node phát mọi bài thẳng từ nguồn và không ghi file audio nào xuống đĩa; tải trước playlist cũng tắt theo. Muốn lưu bài đã phát để lần sau phát ngay, đặt `cache.enabled: true` trong `application.yml` hoặc biến môi trường `RUSTLINK_CACHE_ENABLED=true` (tiện cho Docker).
+- **rust-link tự cập nhật:** với `updates.enabled: true` (mặc định), node kiểm tra trang Releases sau khi khởi động và mỗi 24 giờ. Có bản mới thì node tải gói đúng hệ điều hành, kiểm tra SHA-256, chạy thử rồi mới thay file chạy. Bản mới chạy từ lần khởi động lại sau, node không tự khởi động lại giữa chừng. Chỉ file chạy được thay, `application.yml`, `data/`, `bin/` giữ nguyên. Lệnh chạy tay: `rust-link self-update`. Docker không tự cập nhật, hãy kéo image mới.
+- **Số liệu Prometheus tại `GET /metrics`:** bật bằng `metrics.enabled: true`. Có số player, số lần load, bài phát từ cache hay phát thẳng, số lần chạy và lỗi của yt-dlp, `TrackException`, khung âm thanh gửi/thiếu, RAM, CPU và dung lượng cache. Cần password như REST, gửi thẳng hoặc dạng `Bearer <password>`.
 
-Mọi tính năng của 0.2.1 (plugin, YouTube Mix thành playlist...) và 0.2.0 vẫn giữ nguyên.
+Các sửa lỗi yt-dlp của 0.2.3 và mọi tính năng của 0.2.2 (đăng nhập Spotify), 0.2.1 (plugin, YouTube Mix thành playlist) và 0.2.0 vẫn giữ nguyên.
 
 ## Tải về
 
@@ -33,7 +29,9 @@ Hướng dẫn đầy đủ nằm trong `HUONG_DAN.md` đi kèm mỗi gói.
 
 ## Lưu ý
 
-- Nâng cấp từ 0.2.0 hoặc 0.2.1: chỉ cần thay file chạy, các khóa cấu hình mới đều có giá trị mặc định.
+- Nâng cấp từ 0.2.x: chỉ cần thay file chạy, giữ nguyên thư mục `bin/` và `data/`, các khóa cấu hình mới đều có giá trị mặc định. Từ 0.2.4 trở đi node tự cập nhật, đây là lần cuối phải thay tay.
+- `application.yml` của gói cũ có sẵn dòng `cache.enabled: true`: nếu giữ file cũ thì node vẫn lưu cache như trước. Muốn tắt, đổi dòng đó thành `false`.
+- Tự cập nhật cần user chạy node có quyền ghi thư mục chứa file chạy. Muốn tắt, thêm `updates: { enabled: false }` vào `application.yml`.
 - Đọc playlist Spotify: trên Spotify dashboard, thêm Redirect URI `http://127.0.0.1:8888/callback` cho app, rồi chạy `rust-link spotify-login` trong thư mục có `application.yml`. Playlist của người khác vẫn không đọc được, đó là giới hạn của Spotify. Hướng dẫn chi tiết ở mục 8 của `HUONG_DAN.md`.
 - `spotify.json` chứa refresh token của tài khoản Spotify: không chia sẻ file này.
 - Không có plugin nào được bật sẵn; node chạy plugin trong thư mục `plugins/` cạnh file chạy (Docker: `/data/plugins`).

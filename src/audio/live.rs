@@ -169,6 +169,7 @@ async fn produce(
         _ = channel.cancel.cancelled() => return Ok(()),
         result = cache.acquire(info) => result.map_err(|e| format!("{e:#}"))?,
     };
+    crate::metrics::record_source(acquired.outcome);
     let _lease = acquired.lease;
     let spec = source_spec(acquired.source, controls);
     let (tx, mut rx) = tokio::sync::mpsc::channel(settings.buffer_frames.max(2));
@@ -269,6 +270,7 @@ pub async fn play_shared(
                     }
                     controls.advance_position(FRAME_MS);
                     counters.sent.fetch_add(1, Ordering::Relaxed);
+                    crate::metrics::inc(&crate::metrics::COUNTERS.frames_sent);
                     silence_left = SILENCE_FRAMES_AFTER_AUDIO;
                 }
                 Ok(LiveFrame::End) | Err(broadcast::error::RecvError::Closed) => break false,
@@ -278,6 +280,7 @@ pub async fn play_shared(
                 }
                 Err(broadcast::error::RecvError::Lagged(skipped)) => {
                     counters.nulled.fetch_add(skipped, Ordering::Relaxed);
+                    crate::metrics::add(&crate::metrics::COUNTERS.frames_nulled, skipped);
                 }
             }
         };

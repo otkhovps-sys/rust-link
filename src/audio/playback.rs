@@ -263,6 +263,7 @@ pub async fn run_track(
         },
     };
     debug!(title = %info.title, outcome = ?acquired.outcome, "audio source acquired");
+    crate::metrics::record_source(acquired.outcome);
     let _lease = acquired.lease;
     let spec = source_spec(acquired.source, &controls);
 
@@ -570,6 +571,7 @@ async fn send_loop(
                 }
                 controls.position_ms.store(end_ms, Ordering::Relaxed);
                 counters.sent.fetch_add(1, Ordering::Relaxed);
+                crate::metrics::inc(&crate::metrics::COUNTERS.frames_sent);
                 silence_left = SILENCE_FRAMES_AFTER_AUDIO;
             }
             Ok(FrameMsg::End) | Err(TryRecvError::Disconnected) => {
@@ -582,6 +584,7 @@ async fn send_loop(
             }
             Err(TryRecvError::Empty) => {
                 counters.nulled.fetch_add(1, Ordering::Relaxed);
+                crate::metrics::inc(&crate::metrics::COUNTERS.frames_nulled);
                 let since = *starving_since.get_or_insert(now);
                 if !stuck_reported && since.elapsed() >= settings.stuck_threshold {
                     stuck_reported = true;

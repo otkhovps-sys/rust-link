@@ -21,6 +21,40 @@ pub struct AppConfig {
     /// Plugin processes, plus `plugins.<name>` settings handed to each plugin (the same
     /// layout as Lavalink's `plugins:` block).
     pub plugins: PluginsConfig,
+    pub metrics: MetricsConfig,
+    pub updates: UpdatesConfig,
+}
+
+/// rust-link self-update from GitHub Releases.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct UpdatesConfig {
+    /// Check for new releases and install them; they run from the next restart.
+    pub enabled: bool,
+    pub interval_hours: u64,
+    /// `owner/name` of the GitHub repository that publishes the releases.
+    pub repository: String,
+    pub api_url: String,
+}
+
+impl Default for UpdatesConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_hours: 24,
+            repository: "otkhovps-sys/rust-link".into(),
+            api_url: "https://api.github.com".into(),
+        }
+    }
+}
+
+/// Prometheus endpoint `GET /metrics`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MetricsConfig {
+    /// Off by default. The endpoint asks for `server.password`, sent as is or as
+    /// `Bearer <password>` (Prometheus `authorization`).
+    pub enabled: bool,
 }
 
 /// External plugin processes (any language) speaking JSON-RPC over stdin/stdout.
@@ -416,6 +450,8 @@ impl Default for YtDlpConfig {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CacheConfig {
+    /// Store played tracks on disk. Off by default: every track is played straight from
+    /// its source and no audio file is written (prefetch is off too).
     pub enabled: bool,
     pub directory: PathBuf,
     pub database: PathBuf,
@@ -440,7 +476,7 @@ pub struct CacheConfig {
 impl Default for CacheConfig {
     fn default() -> Self {
         Self {
-            enabled: true,
+            enabled: false,
             directory: PathBuf::from("/data/cache"),
             database: PathBuf::from("/data/cache/index.db"),
             max_size: ByteSize::gib(20),
@@ -748,6 +784,13 @@ impl AppConfig {
         if let Ok(address) = std::env::var("RUSTLINK_SERVER_ADDRESS").or_else(|_| std::env::var("SERVER_ADDRESS")) {
             self.server.address = address;
         }
+        if let Ok(value) = std::env::var("RUSTLINK_CACHE_ENABLED") {
+            match value.trim().to_ascii_lowercase().as_str() {
+                "1" | "true" | "yes" | "on" => self.cache.enabled = true,
+                "0" | "false" | "no" | "off" => self.cache.enabled = false,
+                _ => {}
+            }
+        }
         if let Ok(dir) = std::env::var("RUSTLINK_CACHE_DIR") {
             let dir = PathBuf::from(dir);
             if self.cache.database == self.cache.directory.join("index.db") {
@@ -900,6 +943,7 @@ mod tests {
         cfg.validate().unwrap();
         assert_eq!(cfg.server.port, 2333);
         assert_eq!(cfg.cache.max_size.0, 20 * 1024 * 1024 * 1024);
+        assert!(!cfg.cache.enabled, "shipped config does not store audio");
     }
 
     /// Default `application.yml` shipped with Lavalink v4 (trimmed comments).

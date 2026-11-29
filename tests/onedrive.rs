@@ -329,6 +329,7 @@ async fn backup_eviction_and_cold_storage_pull() {
     let dir = tempfile::tempdir().unwrap();
     let client = client(&base, dir.path());
     let cache_cfg = CacheConfig {
+        enabled: true,
         directory: dir.path().join("cache"),
         database: dir.path().join("cache/index.db"),
         max_size: ByteSize(100_000),
