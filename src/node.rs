@@ -119,6 +119,7 @@ pub async fn build(config: AppConfig, shutdown: CancellationToken) -> anyhow::Re
         warn!(error = %format!("{e:#}"), "cannot install the managed yt-dlp; YouTube and search will fail until it is available");
     }
     crate::source::ytdlp_update::spawn_auto_update(config.sources.ytdlp.clone(), shutdown.clone());
+    crate::self_update::spawn_auto_update(config.updates.clone(), shutdown.clone());
     let plugins = PluginHost::from_config(&config)?;
     plugins.start(shutdown.clone()).await;
     let sources =

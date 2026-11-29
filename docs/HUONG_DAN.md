@@ -31,6 +31,14 @@ Cập nhật yt-dlp ngay, không chờ lịch:
 ./rust-link update-ytdlp
 ```
 
+- **rust-link tự cập nhật:** với `updates.enabled: true` (mặc định), 2 phút sau khi khởi động rồi cứ mỗi 24 giờ, node xem trang Releases. Có bản mới thì node tải gói đúng hệ điều hành, kiểm tra SHA-256, chạy thử `--version` rồi mới thay file chạy `rust-link` (`rust-link.exe`). Bản mới chạy từ lần khởi động lại sau (log ghi `restart the node to use it`); node không tự khởi động lại để bot không bị ngắt giữa chừng. Chỉ file chạy được thay; `application.yml`, `data/`, `bin/` giữ nguyên. Khi chạy bằng Docker, node không tự cập nhật: kéo image mới. User chạy node cần quyền ghi thư mục chứa file chạy (cài theo mục 4 thì đã có). Muốn tắt, đặt `updates.enabled: false`.
+
+Cập nhật rust-link ngay, không chờ lịch (xong thì khởi động lại node):
+
+```bash
+./rust-link self-update
+```
+
 ## 3. Cách 1: chạy từ file nén (giống Lavalink.jar)
 
 Tải bản dựng sẵn tại trang Releases: https://github.com/otkhovps-sys/rust-link/releases

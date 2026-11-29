@@ -22,6 +22,30 @@ pub struct AppConfig {
     /// layout as Lavalink's `plugins:` block).
     pub plugins: PluginsConfig,
     pub metrics: MetricsConfig,
+    pub updates: UpdatesConfig,
+}
+
+/// rust-link self-update from GitHub Releases.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct UpdatesConfig {
+    /// Check for new releases and install them; they run from the next restart.
+    pub enabled: bool,
+    pub interval_hours: u64,
+    /// `owner/name` of the GitHub repository that publishes the releases.
+    pub repository: String,
+    pub api_url: String,
+}
+
+impl Default for UpdatesConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_hours: 24,
+            repository: "otkhovps-sys/rust-link".into(),
+            api_url: "https://api.github.com".into(),
+        }
+    }
 }
 
 /// Prometheus endpoint `GET /metrics`.

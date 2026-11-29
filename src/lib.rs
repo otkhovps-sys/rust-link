@@ -10,6 +10,7 @@ pub mod node;
 pub mod onedrive;
 pub mod player;
 pub mod plugin;
+pub mod self_update;
 pub mod source;
 pub mod stats;
 pub mod util;

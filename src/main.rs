@@ -51,6 +51,8 @@ enum Command {
     CheckConfig,
     /// Update yt-dlp now (managed download, or `yt-dlp -U`) and exit.
     UpdateYtdlp,
+    /// Install the latest rust-link release in place of this executable and exit.
+    SelfUpdate,
     /// Create or list plugins.
     Plugin {
         #[command(subcommand)]
@@ -87,6 +89,13 @@ async fn main() -> anyhow::Result<()> {
         Command::Serve => serve(config).await,
         Command::UpdateYtdlp => {
             let outcome = rust_link::source::ytdlp_update::update(&config.sources.ytdlp).await?;
+            println!("{outcome}");
+            Ok(())
+        }
+        Command::SelfUpdate => {
+            let exe = std::env::current_exe()?;
+            rust_link::self_update::cleanup_previous(&exe);
+            let outcome = rust_link::self_update::update_executable(&config.updates, &exe).await?;
             println!("{outcome}");
             Ok(())
         }

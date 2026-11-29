@@ -37,6 +37,7 @@ impl TestNode {
         config.sources.spotify.user_credentials_file = dir.path().join("spotify.json");
         // Off by default for users; most tests exercise the cache.
         config.cache.enabled = true;
+        config.updates.enabled = false;
         customize(&mut config);
         config.validate().unwrap();
 
