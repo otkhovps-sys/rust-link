@@ -107,7 +107,31 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+/// `GET /metrics` for Prometheus. Not behind [`auth_layer`]: Prometheus sends the
+/// password as `Bearer <password>`, which Lavalink clients do not.
+async fn metrics(State(ctx): State<AppState>, request: Request) -> Response {
+    if !ctx.config.metrics.enabled {
+        return ApiError::not_found("Metrics are disabled (metrics.enabled)").into_response();
+    }
+    let password = ctx.config.server.password.as_bytes();
+    let authorized = request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.strip_prefix("Bearer ").unwrap_or(v).trim())
+        .is_some_and(|v| constant_time_eq(v.as_bytes(), password));
+    if !authorized {
+        return ApiError::new(StatusCode::UNAUTHORIZED, "Unauthorized").into_response();
+    }
+    (
+        [(header::CONTENT_TYPE, "text/plain; version=0.0.4; charset=utf-8")],
+        crate::metrics::render(&ctx).await,
+    )
+        .into_response()
+}
+
 pub fn router(ctx: AppState) -> Router {
+    let metrics_route = Router::new().route("/metrics", get(metrics));
     Router::new()
         .route("/version", get(info_routes::version))
         .route("/v4/info", get(info_routes::info))
@@ -130,6 +154,7 @@ pub fn router(ctx: AppState) -> Router {
         .route("/v4/rustlink/plugins", get(info_routes::plugin_status))
         .fallback(plugin_routes::fallback)
         .layer(middleware::from_fn_with_state(Arc::clone(&ctx), auth_layer))
+        .merge(metrics_route)
         .layer(middleware::from_fn(error_path_layer))
         .layer(TraceLayer::new_for_http())
         .with_state(ctx)

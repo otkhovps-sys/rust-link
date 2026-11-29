@@ -402,6 +402,23 @@ curl -H "Authorization: youshallnotpass" http://localhost:2333/v4/rustlink/cache
 
 Lệnh đầu trả về `4.1.1`. Lệnh thứ hai trả về JSON có `"loadType":"search"`. Lệnh cuối cho biết số bài đã cache, dung lượng đang dùng và số bài chờ backup.
 
+**Theo dõi bằng Prometheus/Grafana:** đặt `metrics.enabled: true` trong `application.yml`, khởi động lại node, rồi thử:
+
+```bash
+curl -H "Authorization: youshallnotpass" http://localhost:2333/metrics
+```
+
+Kết quả là các dòng số liệu dạng Prometheus: số player đang phát, số lần load theo loại (`rustlink_loadtracks_total`), nguồn audio của từng bài (`rustlink_track_sources_total`: `hit` là từ cache, `direct` là phát thẳng), số lần chạy và số lần lỗi của yt-dlp, `TrackExceptionEvent`, khung âm thanh gửi và thiếu, RAM, CPU, dung lượng cache. Trong `prometheus.yml`:
+
+```yaml
+scrape_configs:
+  - job_name: rust-link
+    static_configs:
+      - targets: ["localhost:2333"]
+    authorization:
+      credentials: youshallnotpass
+```
+
 ## 12. Sự cố thường gặp
 
 | Hiện tượng | Nguyên nhân và cách xử lý |

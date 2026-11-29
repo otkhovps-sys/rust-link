@@ -331,6 +331,7 @@ impl Player {
                 state: self.state(),
             });
         }
+        crate::metrics::inc(&crate::metrics::COUNTERS.tracks_started);
         self.emit(Event::TrackStartEvent {
             guild_id: self.guild_id.to_string(),
             track: track.clone(),
@@ -343,6 +344,7 @@ impl Player {
         let threshold_ms = self.ctx.config.lavalink.track_stuck_threshold_ms;
         let on_stuck = move || {
             if let Some(player) = stuck_player.upgrade() {
+                crate::metrics::inc(&crate::metrics::COUNTERS.track_stuck);
                 player.emit(Event::TrackStuckEvent {
                     guild_id: player.guild_id.to_string(),
                     track: stuck_track.clone(),
@@ -383,6 +385,7 @@ impl Player {
             }),
             PlaybackOutcome::Failed(message) => {
                 info!(guild = self.guild_id, title = %track.info.title, %message, "track failed");
+                crate::metrics::inc(&crate::metrics::COUNTERS.track_exceptions);
                 self.emit(Event::TrackExceptionEvent {
                     guild_id: guild_id.clone(),
                     track: track.clone(),

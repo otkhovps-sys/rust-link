@@ -21,6 +21,16 @@ pub struct AppConfig {
     /// Plugin processes, plus `plugins.<name>` settings handed to each plugin (the same
     /// layout as Lavalink's `plugins:` block).
     pub plugins: PluginsConfig,
+    pub metrics: MetricsConfig,
+}
+
+/// Prometheus endpoint `GET /metrics`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MetricsConfig {
+    /// Off by default. The endpoint asks for `server.password`, sent as is or as
+    /// `Bearer <password>` (Prometheus `authorization`).
+    pub enabled: bool,
 }
 
 /// External plugin processes (any language) speaking JSON-RPC over stdin/stdout.

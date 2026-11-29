@@ -403,6 +403,7 @@ impl SourceManager {
             if let Ok(Some(json)) = index.get_load(key, ttl_ms).await {
                 if let Ok(result) = serde_json::from_str::<LoadResult>(&json) {
                     debug!(identifier, "loadtracks answered from the load cache");
+                    crate::metrics::inc(&crate::metrics::COUNTERS.load_cache_hits);
                     return result;
                 }
             }

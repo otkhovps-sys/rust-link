@@ -133,6 +133,11 @@ plugins:
   #   stations:
   #     lofi: { title: "Lofi radio", url: "https://radio.example/lofi.mp3" }
 
+# Số liệu cho Prometheus/Grafana tại GET /metrics. Cần password như REST, gửi thẳng hoặc dạng
+# "Bearer <password>" (trong prometheus.yml: authorization: { credentials: <password> }).
+metrics:
+  enabled: false
+
 logging:
   level: info                    # hoặc dạng Lavalink: { root: INFO, lavalink: INFO }; RUST_LOG được ưu tiên hơn
   file:

@@ -238,6 +238,7 @@ Node tìm file cấu hình theo thứ tự: `--config`, `application.yml` hoặc
 | `sources.appleMusic.mediaApiToken` | trống | Bật link Apple Music (MusicKit developer token) |
 | `sources.deezer.enabled` | `true` | Link Deezer, không cần tài khoản |
 | `sources.mirrorProviders` | ISRC rồi tên bài | Cách tìm bản YouTube cho Spotify, Apple Music, Deezer |
+| `metrics.enabled` | `false` | Mở `GET /metrics` cho Prometheus |
 | `cache.enabled` | `false` | Lưu bài đã phát vào đĩa. Tắt thì mọi bài phát thẳng từ nguồn, không ghi file audio nào |
 | `cache.directory` | `/data/cache` | Thư mục chứa file audio |
 | `cache.maxSize` | `20GiB` | Dung lượng tối đa của cache |
@@ -298,6 +299,7 @@ Endpoint mở rộng cho vận hành:
 | GET | `/v4/rustlink/cache` | Thống kê cache và backup |
 | POST | `/v4/rustlink/cache/evict` | Chạy ngay một lượt LRU |
 | POST | `/v4/rustlink/cache/sync` | Kích hoạt đồng bộ OneDrive |
+| GET | `/metrics` | Số liệu Prometheus (bật bằng `metrics.enabled`) |
 | GET | `/v4/rustlink/plugins` | Trạng thái và khả năng của từng plugin |
 
 Plugin có thể thêm tiền tố identifier và route REST riêng, ví dụ `radio:lofi` và `GET /v4/radio/stations` của plugin mẫu.
@@ -359,7 +361,7 @@ Plugin có thể thêm tiền tố identifier và route REST riêng, ví dụ `r
 - [x] Tự tải và tự cập nhật yt-dlp
 - [x] Link Spotify, Apple Music, Deezer kiểu LavaSrc
 - [ ] Route planner (xoay vòng IPv6)
-- [ ] Endpoint Prometheus `/metrics`
+- [x] Endpoint Prometheus `/metrics`
 - [ ] Số liệu CPU và RAM trong `stats` trên Windows
 - [x] Filter và âm lượng có hiệu lực ngay, không chờ bộ đệm
 - [x] Cache kết quả tìm kiếm, tải trước playlist, live stream dùng chung, yt-dlp bản thư mục
