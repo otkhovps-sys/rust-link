@@ -1,15 +1,12 @@
 Audio node tương thích **Lavalink v4**, viết bằng Rust, có cache audio cục bộ với dọn dẹp LRU và tự động backup lên OneDrive.
 
-## Bản vá 0.2.3
+## Có gì mới trong 0.2.4
 
-Bản này sửa lỗi yt-dlp tự quản lý (`sources.ytdlp.path: managed`), không thêm tính năng mới.
+- **Cache audio mặc định tắt:** node phát mọi bài thẳng từ nguồn và không ghi file audio nào xuống đĩa; tải trước playlist cũng tắt theo. Muốn lưu bài đã phát để lần sau phát ngay, đặt `cache.enabled: true` trong `application.yml` hoặc biến môi trường `RUSTLINK_CACHE_ENABLED=true` (tiện cho Docker).
+- **rust-link tự cập nhật:** với `updates.enabled: true` (mặc định), node kiểm tra trang Releases sau khi khởi động và mỗi 24 giờ. Có bản mới thì node tải gói đúng hệ điều hành, kiểm tra SHA-256, chạy thử rồi mới thay file chạy. Bản mới chạy từ lần khởi động lại sau, node không tự khởi động lại giữa chừng. Chỉ file chạy được thay, `application.yml`, `data/`, `bin/` giữ nguyên. Lệnh chạy tay: `rust-link self-update`. Docker không tự cập nhật, hãy kéo image mới.
+- **Số liệu Prometheus tại `GET /metrics`:** bật bằng `metrics.enabled: true`. Có số player, số lần load, bài phát từ cache hay phát thẳng, số lần chạy và lỗi của yt-dlp, `TrackException`, khung âm thanh gửi/thiếu, RAM, CPU và dung lượng cache. Cần password như REST, gửi thẳng hoặc dạng `Bearer <password>`.
 
-- **Tự sửa yt-dlp hỏng:** mỗi lần khởi động và mỗi lần kiểm tra cập nhật, node chạy thử `yt-dlp --version`. Bản cài không khởi động được (antivirus xóa file trong `_internal`, thư mục copy lỗi) sẽ được tải lại. Trước đây YouTube lỗi mãi cho đến khi xóa tay thư mục `bin/`.
-- **Bản mới hỏng thì quay lại bản cũ:** bản yt-dlp mới tải về mà không chạy được sẽ bị bỏ, node giữ bản đang dùng và ghi lý do vào log.
-- **Không còn mất yt-dlp trên Windows khi quay lại bản cũ:** bản cũ chỉ bị xóa khi đã được đưa về chỗ thành công. Nếu Windows đang khóa file, bản cũ được giữ trong `bin/yt-dlp-bundle.old` và node tự khôi phục ở lần khởi động sau, kể cả khi không có mạng.
-- **Lần chạy đầu chậm không bị coi là hỏng:** nếu `--version` chạy quá 60 giây (antivirus đang quét), node giữ nguyên bản đang cài thay vì tải lại.
-
-Mọi tính năng của 0.2.2 (đăng nhập Spotify, theo kịp Web API Spotify 2026), 0.2.1 (plugin, YouTube Mix thành playlist) và 0.2.0 vẫn giữ nguyên.
+Các sửa lỗi yt-dlp của 0.2.3 và mọi tính năng của 0.2.2 (đăng nhập Spotify), 0.2.1 (plugin, YouTube Mix thành playlist) và 0.2.0 vẫn giữ nguyên.
 
 ## Tải về
 
@@ -32,7 +29,9 @@ Hướng dẫn đầy đủ nằm trong `HUONG_DAN.md` đi kèm mỗi gói.
 
 ## Lưu ý
 
-- Nâng cấp từ 0.2.0, 0.2.1 hoặc 0.2.2: chỉ cần thay file chạy, giữ nguyên thư mục `bin/` và `data/`, các khóa cấu hình mới đều có giá trị mặc định.
+- Nâng cấp từ 0.2.x: chỉ cần thay file chạy, giữ nguyên thư mục `bin/` và `data/`, các khóa cấu hình mới đều có giá trị mặc định. Từ 0.2.4 trở đi node tự cập nhật, đây là lần cuối phải thay tay.
+- `application.yml` của gói cũ có sẵn dòng `cache.enabled: true`: nếu giữ file cũ thì node vẫn lưu cache như trước. Muốn tắt, đổi dòng đó thành `false`.
+- Tự cập nhật cần user chạy node có quyền ghi thư mục chứa file chạy. Muốn tắt, thêm `updates: { enabled: false }` vào `application.yml`.
 - Đọc playlist Spotify: trên Spotify dashboard, thêm Redirect URI `http://127.0.0.1:8888/callback` cho app, rồi chạy `rust-link spotify-login` trong thư mục có `application.yml`. Playlist của người khác vẫn không đọc được, đó là giới hạn của Spotify. Hướng dẫn chi tiết ở mục 8 của `HUONG_DAN.md`.
 - `spotify.json` chứa refresh token của tài khoản Spotify: không chia sẻ file này.
 - Không có plugin nào được bật sẵn; node chạy plugin trong thư mục `plugins/` cạnh file chạy (Docker: `/data/plugins`).
